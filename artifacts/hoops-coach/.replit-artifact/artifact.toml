@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Hoops Coach"
+description = "An iPhone-friendly basketball coach for parents and young players, with photo and video review and age-appropriate practice drills."
+version = "1.0.0"
+id = "artifacts/hoops-coach"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23508
+
+[services.development]
+run = "pnpm --filter @workspace/hoops-coach run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/hoops-coach", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/hoops-coach/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23508"
+BASE_PATH = "/"

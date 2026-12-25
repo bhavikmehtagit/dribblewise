@@ -1,0 +1,177 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+paths:
+  /coach/video-clip:
+    post:
+      operationId: analyzeVideoClip
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VideoClipInput" }
+      responses:
+        "200":
+          description: Signed observations from a continuous video segment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VideoEvidence" }
+        "400": { description: Invalid clip or consent }
+        "429": { description: Video review limit reached }
+        "502": { description: Video analysis unavailable }
+  /coach/drills:
+    get:
+      operationId: listDrills
+      responses:
+        "200":
+          description: Age-appropriate practice library
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Drill" }
+  /coach/analyze:
+    post:
+      operationId: analyzeFootage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FootageInput" }
+      responses:
+        "200":
+          description: Coaching based only on visible evidence
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoachingReport" }
+        "400": { description: Invalid footage }
+        "429": { description: Please wait before another review }
+        "502": { description: AI review unavailable }
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+components:
+  schemas:
+    Drill:
+      type: object
+      required: [id, title, skill, minutes, description, steps, cue]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        skill: { type: string }
+        minutes: { type: integer }
+        description: { type: string }
+        steps:
+          type: array
+          items: { type: string }
+        cue: { type: string }
+    FrameInput:
+      type: object
+      required: [image, time]
+      properties:
+        image: { type: string, maxLength: 1500000 }
+        time: { type: number, minimum: 0 }
+    PlayerSelection:
+      type: object
+      required: [frameIndex, x, y]
+      properties:
+        frameIndex: { type: integer, minimum: 0, maximum: 11 }
+        x: { type: number, minimum: 0, maximum: 1 }
+        y: { type: number, minimum: 0, maximum: 1 }
+        description: { type: string, maxLength: 300 }
+    FootageInput:
+      type: object
+      required: [frames, skill, mediaType, consent, player]
+      properties:
+        frames:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items: { $ref: "#/components/schemas/FrameInput" }
+        skill:
+          type: string
+          enum: [All-around, Shooting, Dribbling, Passing, Footwork, Defense]
+        mediaType: { type: string, enum: [photo, video] }
+        notes: { type: string, maxLength: 1000 }
+        consent: { type: boolean }
+        player: { $ref: "#/components/schemas/PlayerSelection" }
+        videoEvidence:
+          type: array
+          maxItems: 30
+          items: { $ref: "#/components/schemas/VideoEvidence" }
+    VideoClipInput:
+      type: object
+      required: [data, mimeType, start, duration, reference, player, skill, consent]
+      properties:
+        data: { type: string, minLength: 100, maxLength: 8000000 }
+        mimeType: { type: string, enum: [video/mp4, video/webm] }
+        start: { type: number, minimum: 0, maximum: 300 }
+        duration: { type: number, exclusiveMinimum: 0, maximum: 21 }
+        reference: { $ref: "#/components/schemas/FrameInput" }
+        player: { $ref: "#/components/schemas/PlayerSelection" }
+        skill: { type: string, maxLength: 50 }
+        consent: { type: boolean }
+    VideoEvidence:
+      type: object
+      required: [summary, start, end, signature]
+      properties:
+        summary: { type: string, maxLength: 6000 }
+        start: { type: number, minimum: 0, maximum: 300 }
+        end: { type: number, minimum: 0, maximum: 300.1 }
+        signature: { type: string, maxLength: 100 }
+    CoachingTip:
+      type: object
+      required: [skill, observation, action, evidence]
+      properties:
+        skill: { type: string }
+        observation: { type: string }
+        action: { type: string }
+        evidence: { type: string }
+        feedbackKey:
+          type: string
+          enum: [shooting-balance, shooting-elbow, shooting-follow-through, shooting-leg-drive, layup-footwork, dribble-control, dribble-eyes-up, dribble-weak-hand, dribble-protection, passing-step, passing-accuracy, passing-readiness, footwork-pivot, footwork-stops, footwork-balance, defense-stance, defense-slides, defense-position, rebounding-box-out, other]
+    CoachingReport:
+      type: object
+      required: [id, createdAt, title, summary, strengths, improvements, limitations, confidence, nextDrill, encouragement]
+      properties:
+        id: { type: string }
+        createdAt: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        strengths:
+          type: array
+          items: { type: string }
+        improvements:
+          type: array
+          items: { $ref: "#/components/schemas/CoachingTip" }
+        limitations: { type: string }
+        confidence: { type: string, enum: [limited, moderate, clear] }
+        nextDrill: { $ref: "#/components/schemas/Drill" }
+        encouragement: { type: string }
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
