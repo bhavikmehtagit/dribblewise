@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { Home, Video, Dumbbell, LineChart, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { version } from "../../package.json";
 
 const NAV = [
   { href: "/", label: "Home", icon: Home },
@@ -44,11 +45,14 @@ export function Shell({ children }: { children: ReactNode }) {
           History lives only on this device. Footage is never kept after a review.
         </p>
       </aside>
-      <div className="flex-1 min-w-0">
+      <div className="flex min-h-[100dvh] min-w-0 flex-1 flex-col">
         <header className="md:hidden sticky top-0 z-30 flex items-center justify-between bg-background/85 backdrop-blur px-5 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3">
           <Logo />
         </header>
-        <main key={loc} className="rise mx-auto w-full max-w-4xl px-5 pb-32 pt-2 md:px-10 md:pt-10 md:pb-16">{children}</main>
+        <main key={loc} className="rise mx-auto w-full max-w-4xl px-5 pb-8 pt-2 md:px-10 md:pt-10">{children}</main>
+        <footer className="mt-auto pb-[calc(6rem+env(safe-area-inset-bottom))] text-center text-xs text-muted-foreground md:pb-4">
+          Version {version}
+        </footer>
       </div>
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-card/95 backdrop-blur pb-safe">
         <div className="grid grid-cols-5">
